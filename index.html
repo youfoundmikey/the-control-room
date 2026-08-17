@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Control Room</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --bg:#121110; --panel:#1b1917; --panel-2:#211e1a; --line:#322d27; --line-soft:#2a2622;
+  --cream:#f2ead9; --dim:#948c7f; --dim-2:#6b6459;
+  --tss:#e8a33d; --music:#b5533c; --jobs:#4fa8a3; --content:#c98a9e; --ugc:#8f9fd6;
+  --w-highlife:#d9b44a; --w-dandy:#9b7fc4; --w-panther:#5f8a6a; --w-house:#6485ad;
+}
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{ margin:0; background:radial-gradient(1200px 500px at 15% -10%, #1e1b17 0%, transparent 60%), var(--bg); color:var(--cream); font-family:'Space Grotesk', sans-serif; min-height:100vh; }
+::selection{ background:var(--tss); color:#121110; }
+.shell{ max-width:1280px; margin:0 auto; padding:28px 24px 100px; }
+
+header.top{ display:flex; justify-content:space-between; align-items:flex-end; padding-bottom:22px; margin-bottom:26px; border-bottom:1px solid var(--line); flex-wrap:wrap; gap:16px; }
+.wordmark{ font-family:'Fraunces', serif; font-weight:600; font-size:30px; letter-spacing:-0.01em; }
+.wordmark .accent{ color:var(--tss); font-style:italic; font-weight:500; }
+.today-tag{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--dim); }
+nav.tabs{ display:flex; gap:3px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px; flex-wrap:wrap; }
+nav.tabs button{ font-family:'JetBrains Mono', monospace; font-size:11.5px; font-weight:500; letter-spacing:.03em; text-transform:uppercase; background:transparent; border:none; color:var(--dim); padding:9px 14px; border-radius:7px; cursor:pointer; }
+nav.tabs button:hover{ color:var(--cream); }
+nav.tabs button.active{ background:var(--line-soft); }
+
+.view{ display:none; }
+.view.active{ display:block; animation:fade .2s ease; }
+@keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
+
+.section-label{ font-family:'JetBrains Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:30px 0 12px; display:flex; align-items:center; gap:10px; }
+.section-label::after{ content:''; flex:1; height:1px; background:var(--line); }
+.section-label:first-child{ margin-top:0; }
+.hint{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--dim-2); margin:-6px 0 16px; line-height:1.6; }
+
+/* ===== CONSOLE ===== */
+.console-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:16px; }
+.strip{ background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+.strip-led{ height:4px; width:100%; }
+.strip-inner{ padding:18px 20px 20px; }
+.strip-head{ display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+.strip-name{ font-family:'Fraunces', serif; font-weight:600; font-size:17px; }
+.strip-sub{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; margin-top:2px; }
+.strip-metric{ font-family:'JetBrains Mono', monospace; font-size:22px; font-weight:600; }
+.strip-metric-label{ font-family:'JetBrains Mono', monospace; font-size:9px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; text-align:right; }
+.strip-line{ font-size:12.5px; color:var(--dim); margin:10px 0 4px; }
+.strip-line strong{ color:var(--cream); font-weight:500; }
+.strip-cta{ display:inline-block; margin-top:10px; font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--dim); border:1px solid var(--line); padding:7px 12px; border-radius:7px; cursor:pointer; }
+.strip-cta:hover{ border-color:var(--dim-2); color:var(--cream); }
+
+.agenda-list{ display:flex; flex-direction:column; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.agenda-row{ background:var(--panel); padding:13px 16px; display:flex; align-items:center; gap:12px; }
+.agenda-date{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--dim); width:74px; flex-shrink:0; }
+.agenda-lane-tag{ font-family:'JetBrains Mono', monospace; font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; padding:3px 8px; border-radius:5px; flex-shrink:0; }
+.agenda-title{ flex:1; font-size:13.5px; }
+.agenda-empty{ padding:30px; text-align:center; color:var(--dim); font-size:13px; }
+
+/* ===== IDEA BANK (shared component) ===== */
+.idea-add-row{ display:flex; gap:8px; margin-bottom:12px; }
+.idea-add-row input{ flex:1; background:var(--panel-2); border:1px solid var(--line); border-radius:8px; color:var(--cream); padding:10px 12px; font-size:13.5px; font-family:'Space Grotesk',sans-serif; }
+.idea-add-row input:focus{ outline:none; border-color:var(--dim-2); }
+.idea-add-row button{ background:var(--line-soft); border:1px solid var(--line); color:var(--cream); border-radius:8px; padding:0 16px; cursor:pointer; font-family:'JetBrains Mono',monospace; font-size:12px; }
+.idea-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:10px; }
+.idea-card{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:13px 14px; font-size:13px; position:relative; }
+.idea-card .idea-date{ font-family:'JetBrains Mono', monospace; font-size:9.5px; color:var(--dim-2); margin-top:8px; display:block; }
+.idea-card .idea-actions{ display:flex; gap:6px; margin-top:9px; }
+.idea-card button{ background:none; border:1px solid var(--line); color:var(--dim); border-radius:6px; padding:4px 9px; font-size:10.5px; cursor:pointer; font-family:'JetBrains Mono', monospace; }
+.idea-card button:hover{ border-color:var(--dim-2); color:var(--cream); }
+.idea-empty{ color:var(--dim); font-size:13px; padding:20px 0; }
+
+/* ===== KANBAN ===== */
+.kanban{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:14px; }
+.kcol{ background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:12px; min-height:120px; }
+.kcol-head{ font-family:'JetBrains Mono', monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--dim); margin-bottom:10px; display:flex; justify-content:space-between; }
+.kcard{ background:var(--panel); border:1px solid var(--line); border-radius:9px; padding:11px 12px; margin-bottom:8px; }
+.kcard .kt{ font-size:13px; margin-bottom:7px; }
+.kcard .kmeta{ display:flex; justify-content:space-between; align-items:center; }
+.kcard .kdue{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--dim); }
+.kcard .kdue.overdue{ color:var(--music); }
+.kcard .kadvance{ background:none; border:1px solid var(--line); color:var(--dim); border-radius:6px; font-size:11px; padding:3px 8px; cursor:pointer; font-family:'JetBrains Mono', monospace; }
+.kcard .kadvance:hover{ border-color:var(--dim-2); color:var(--cream); }
+.kcol-empty{ color:var(--dim-2); font-size:11.5px; font-family:'JetBrains Mono', monospace; padding:8px 2px; }
+.posted-strip{ display:flex; flex-direction:column; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:10px; }
+.posted-row{ background:var(--panel); padding:10px 14px; font-size:12.5px; color:var(--dim); display:flex; justify-content:space-between; }
+
+/* ===== MUSIC: worlds + practice ===== */
+.practice-card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px; display:flex; gap:24px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:26px; }
+.practice-left{ flex:1; min-width:220px; }
+.practice-title{ font-family:'Fraunces', serif; font-weight:600; font-size:19px; margin-bottom:4px; }
+.practice-sub{ font-size:12.5px; color:var(--dim); }
+.practice-log-row{ display:flex; gap:8px; margin-top:14px; align-items:center; }
+.practice-log-row input[type=number]{ width:70px; background:var(--panel-2); border:1px solid var(--line); border-radius:8px; color:var(--cream); padding:9px 10px; font-family:'JetBrains Mono', monospace; font-size:13px; }
+.practice-log-row select{ background:var(--panel-2); border:1px solid var(--line); border-radius:8px; color:var(--cream); padding:9px 10px; font-family:'Space Grotesk',sans-serif; font-size:12.5px; }
+.practice-log-row button{ background:var(--tss); color:#121110; border:none; border-radius:8px; padding:9px 16px; font-family:'JetBrains Mono', monospace; font-weight:600; font-size:12px; cursor:pointer; }
+.practice-logged-tag{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--w-panther); margin-top:12px; }
+.streak-badge{ text-align:center; }
+.streak-num{ font-family:'Fraunces', serif; font-size:44px; font-weight:600; line-height:1; color:var(--tss); }
+.streak-label{ font-family:'JetBrains Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin-top:4px; }
+.heatmap{ display:flex; gap:4px; flex-wrap:wrap; max-width:340px; }
+.heat-cell{ width:13px; height:13px; border-radius:3px; background:var(--panel-2); border:1px solid var(--line-soft); }
+
+.world-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px,1fr)); gap:14px; }
+.world-card{ background:var(--panel); border:1.5px solid var(--line); border-radius:14px; padding:18px; position:relative; }
+.world-card.is-active{ border-color: var(--world-color, var(--tss)); }
+.world-swatch{ width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:8px; }
+.world-name-row{ display:flex; align-items:center; margin-bottom:6px; }
+.world-name{ font-family:'Fraunces', serif; font-weight:600; font-size:17px; background:transparent; border:none; color:var(--cream); width:100%; }
+.world-name:focus{ outline:none; border-bottom:1px solid var(--dim-2); }
+.world-genre{ background:transparent; border:none; border-bottom:1px dashed var(--line); color:var(--dim); font-family:'JetBrains Mono', monospace; font-size:11px; width:100%; padding:4px 0; margin-bottom:10px; }
+.world-genre:focus{ outline:none; border-bottom-color:var(--dim-2); }
+.world-notes{ width:100%; background:var(--panel-2); border:1px solid var(--line); border-radius:8px; color:var(--cream); font-size:12.5px; padding:9px 10px; min-height:60px; resize:vertical; font-family:'Space Grotesk',sans-serif; }
+.world-notes:focus{ outline:none; border-color:var(--dim-2); }
+.world-foot{ display:flex; justify-content:space-between; align-items:center; margin-top:12px; }
+.world-active-btn{ font-family:'JetBrains Mono', monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.05em; border-radius:7px; padding:6px 11px; cursor:pointer; border:1px solid var(--line); background:transparent; color:var(--dim); }
+.world-active-btn.on{ background:var(--world-color); color:#121110; border-color:transparent; }
+.world-days{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--dim-2); }
+.add-world-card{ border:1.5px dashed var(--line); border-radius:14px; display:flex; align-items:center; justify-content:center; min-height:150px; cursor:pointer; color:var(--dim); font-family:'JetBrains Mono', monospace; font-size:12.5px; }
+.add-world-card:hover{ border-color:var(--dim-2); color:var(--cream); }
+
+/* ===== simple checklist (UGC) ===== */
+.check-row{ display:flex; align-items:center; gap:12px; padding:12px 14px; background:var(--panel); border:1px solid var(--line); border-radius:10px; margin-bottom:8px; }
+.check-row.done{ opacity:.4; }
+.check-row.done .check-title{ text-decoration:line-through; }
+.checkbox{ width:19px; height:19px; border-radius:6px; border:1.5px solid var(--dim-2); flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; color:transparent; }
+.checkbox.checked{ background:var(--ugc); border-color:var(--ugc); color:#121110; }
+.check-title{ flex:1; font-size:13.5px; }
+.check-due{ font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--dim); }
+.check-due.overdue{ color:var(--music); }
+.row-del{ background:none; border:none; color:var(--dim-2); cursor:pointer; font-size:15px; }
+.row-del:hover{ color:var(--music); }
+
+/* ===== CALENDAR ===== */
+.cal-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+.cal-title{ font-family:'Fraunces', serif; font-weight:600; font-size:20px; }
+.cal-nav{ display:flex; gap:8px; }
+.cal-nav button{ background:var(--panel); border:1px solid var(--line); color:var(--cream); border-radius:8px; width:32px; height:32px; cursor:pointer; }
+.cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+.cal-dow{ font-family:'JetBrains Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); text-align:center; padding-bottom:6px; }
+.cal-cell{ background:var(--panel); border:1px solid var(--line); border-radius:9px; min-height:80px; padding:7px; cursor:pointer; }
+.cal-cell:hover{ border-color:var(--dim-2); }
+.cal-cell.pad{ background:transparent; border-color:transparent; cursor:default; }
+.cal-cell.today{ border-color:var(--tss); }
+.cal-daynum{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--dim); margin-bottom:5px; }
+.cal-cell.today .cal-daynum{ color:var(--tss); font-weight:700; }
+.cal-dots{ display:flex; flex-wrap:wrap; gap:3px; }
+.cal-dot{ width:6px; height:6px; border-radius:50%; }
+.cal-more{ font-family:'JetBrains Mono', monospace; font-size:9px; color:var(--dim); margin-top:2px; }
+.cal-legend{ display:flex; gap:14px; flex-wrap:wrap; margin-top:14px; }
+.cal-legend span{ font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--dim); display:flex; align-items:center; gap:6px; }
+.cal-legend .sw{ width:8px; height:8px; border-radius:50%; }
+
+/* ===== modal ===== */
+.overlay{ position:fixed; inset:0; background:rgba(10,9,8,.7); backdrop-filter:blur(3px); display:none; align-items:center; justify-content:center; z-index:50; padding:20px; }
+.overlay.open{ display:flex; }
+.modal{ background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:26px; width:100%; max-width:420px; }
+.modal h3{ font-family:'Fraunces', serif; font-weight:600; font-size:19px; margin:0 0 18px; }
+.field{ margin-bottom:14px; }
+.field label{ display:block; font-family:'JetBrains Mono', monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--dim); margin-bottom:6px; }
+.field input, .field select, .field textarea{ width:100%; background:var(--panel-2); border:1px solid var(--line); border-radius:8px; color:var(--cream); padding:10px 12px; font-size:13.5px; font-family:'Space Grotesk', sans-serif; }
+.field textarea{ resize:vertical; min-height:60px; }
+.field input:focus, .field select:focus, .field textarea:focus{ outline:none; border-color:var(--dim-2); }
+.modal-actions{ display:flex; gap:8px; margin-top:20px; }
+.modal-actions button{ flex:1; padding:11px; border-radius:8px; border:1px solid var(--line); cursor:pointer; font-family:'JetBrains Mono', monospace; font-size:12.5px; font-weight:600; letter-spacing:.03em; }
+.btn-cancel{ background:transparent; color:var(--dim); }
+.btn-save{ background:var(--tss); color:#121110; border-color:transparent; }
+
+footer.credit{ margin-top:44px; padding-top:16px; border-top:1px solid var(--line); font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--dim-2); line-height:1.7; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header class="top">
+    <div>
+      <div class="wordmark">The Control <span class="accent">Room</span></div>
+      <div class="today-tag" id="todayTag"></div>
+    </div>
+    <nav class="tabs">
+      <button data-view="console" class="active">Console</button>
+      <button data-view="calendar">Calendar</button>
+      <button data-view="tss">TSS</button>
+      <button data-view="music">Music</button>
+      <button data-view="content">Content</button>
+      <button data-view="ugc">UGC</button>
+    </nav>
+  </header>
+
+  <!-- CONSOLE -->
+  <div class="view active" id="view-console">
+    <div class="console-grid" id="consoleGrid"></div>
+    <div class="section-label">Next 7 days — everything</div>
+    <div class="agenda-list" id="agendaList"></div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="view" id="view-calendar">
+    <div class="cal-head">
+      <div class="cal-title" id="calTitle"></div>
+      <div class="cal-nav"><button id="calPrev">‹</button><button id="calNext">›</button></div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend">
+      <span><span class="sw" style="background:var(--tss)"></span>TSS</span>
+      <span><span class="sw" style="background:var(--content)"></span>Content</span>
+      <span><span class="sw" style="background:var(--ugc)"></span>UGC</span>
+      <span><span class="sw" style="background:var(--music)"></span>Music practice</span>
+    </div>
+  </div>
+
+  <!-- TSS -->
+  <div class="view" id="view-tss">
+    <div class="section-label">Idea bank</div>
+    <div class="idea-add-row"><input id="tssIdeaInput" placeholder="Drop a new TSS idea…" /><button id="tssIdeaAdd">Add</button></div>
+    <div class="idea-grid" id="tssIdeaGrid"></div>
+
+    <div class="section-label">Pipeline</div>
+    <div class="hint">Script → Film + Edit → Posted. For anything under 2 min, Film + Edit is realistically a one-day stage right now.</div>
+    <button class="strip-cta" id="tssNewTask" style="margin-bottom:14px;">+ New task</button>
+    <div class="kanban" id="tssKanban"></div>
+    <div class="section-label">Recently posted</div>
+    <div class="posted-strip" id="tssPosted"></div>
+  </div>
+
+  <!-- MUSIC -->
+  <div class="view" id="view-music">
+    <div class="practice-card">
+      <div class="practice-left">
+        <div class="practice-title">Today's session</div>
+        <div class="practice-sub">Goal: 30+ min, every day. No release plan — just reps.</div>
+        <div class="practice-log-row" id="practiceLogRow"></div>
+        <div class="practice-logged-tag" id="practiceLoggedTag" style="display:none;"></div>
+      </div>
+      <div class="streak-badge">
+        <div class="streak-num" id="streakNum">0</div>
+        <div class="streak-label">day streak</div>
+      </div>
+    </div>
+    <div class="heatmap" id="heatmap"></div>
+
+    <div class="section-label">Worlds — one every two weeks</div>
+    <div class="hint">Each world is its own EP/mixtape with its own sound. Click "Set active" on the one you're in right now.</div>
+    <div class="world-grid" id="worldGrid"></div>
+
+    <div class="section-label">Brainstorm — new worlds &amp; loose ideas</div>
+    <div class="idea-add-row"><input id="musicIdeaInput" placeholder="New world concept, a sound to chase, anything…" /><button id="musicIdeaAdd">Add</button></div>
+    <div class="idea-grid" id="musicIdeaGrid"></div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="view" id="view-content">
+    <div class="section-label">Idea bank</div>
+    <div class="idea-add-row"><input id="contentIdeaInput" placeholder="Drop a new video idea…" /><button id="contentIdeaAdd">Add</button></div>
+    <div class="idea-grid" id="contentIdeaGrid"></div>
+
+    <div class="section-label">Pipeline</div>
+    <div class="hint">Film → Edit → Posted. Budget 2–3 days across filming and editing for these.</div>
+    <button class="strip-cta" id="contentNewTask" style="margin-bottom:14px;">+ New task</button>
+    <div class="kanban" id="contentKanban"></div>
+    <div class="section-label">Recently posted</div>
+    <div class="posted-strip" id="contentPosted"></div>
+  </div>
+
+  <!-- UGC -->
+  <div class="view" id="view-ugc">
+    <div class="section-label">Idea bank</div>
+    <div class="idea-add-row"><input id="ugcIdeaInput" placeholder="Drop a new UGC video idea…" /><button id="ugcIdeaAdd">Add</button></div>
+    <div class="idea-grid" id="ugcIdeaGrid"></div>
+
+    <div class="section-label">To-do</div>
+    <button class="strip-cta" id="ugcNewTask" style="margin-bottom:14px;">+ New task</button>
+    <div id="ugcChecklist"></div>
+  </div>
+
+  <footer class="credit">
+    Local-only — everything lives in this browser, nothing leaves this file.<br/>
+    Tracks: The Second Spin · Music Creation · Content Creation · UGC
+  </footer>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="modalTitle">New task</h3>
+    <div class="field"><label>Task</label><input type="text" id="fTitle" placeholder="e.g. Film Kelvin Momo relisten" /></div>
+    <div class="field" id="fStageField"><label>Stage</label><select id="fStage"></select></div>
+    <div class="field"><label>Due date</label><input type="date" id="fDate" /></div>
+    <div class="field"><label>Notes (optional)</label><textarea id="fNotes"></textarea></div>
+    <div class="modal-actions"><button class="btn-cancel" id="cancelModal">Cancel</button><button class="btn-save" id="saveModal">Save task</button></div>
+  </div>
+</div>
+
+<script>
+/* ========== CONFIG ========== */
+const LANE_META = {
+  tss:     { name:'The Second Spin', color:'var(--tss)',     hex:'#e8a33d', stages:['Idea','Script','Film + Edit','Posted'] },
+  music:   { name:'Music Creation',  color:'var(--music)',   hex:'#b5533c', stages:null },
+  content: { name:'Content Creation',color:'var(--content)', hex:'#c98a9e', stages:['Idea','Film','Edit','Posted'] },
+  ugc:     { name:'UGC',             color:'var(--ugc)',     hex:'#8f9fd6', stages:null },
+};
+const WORLD_COLORS = ['#d9b44a','#9b7fc4','#5f8a6a','#6485ad','#c17a4a','#7a9bb0'];
+
+const STORAGE_KEY = 'control-room-v2';
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  } catch(e){}
+  return seed();
+}
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function cid(){ return Math.random().toString(36).slice(2,10); }
+function isoToday(){ return new Date().toISOString().slice(0,10); }
+function addDaysISO(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+
+function seed(){
+  return {
+    tasks: [
+      { id:cid(), lane:'tss', title:'Script: Kelvin Momo relisten', due:addDaysISO(1), stage:'Script', done:false, notes:'' },
+      { id:cid(), lane:'content', title:'Film "day in my life" opener', due:addDaysISO(2), stage:'Film', done:false, notes:'' },
+      { id:cid(), lane:'ugc', title:'Pitch email to gear brand', due:addDaysISO(0), done:false, notes:'' },
+    ],
+    ideas: {
+      tss: [{ id:cid(), text:'Brandy debut episode — cold open with the "Sittin\' Up in My Room" strings', createdAt: isoToday() }],
+      music: [{ id:cid(), text:'A fifth world: something rooted in kwaito', createdAt: isoToday() }],
+      content: [{ id:cid(), text:'"Things I wish I knew before graduating" — voiceover essay', createdAt: isoToday() }],
+      ugc: [{ id:cid(), text:'Unboxing + first impressions of a new mic', createdAt: isoToday() }],
+    },
+    worlds: [
+      { id:cid(), name:'Highlife', genre:'Add genre/sound', notes:'', color:'#d9b44a', active:true, activeSince: isoToday() },
+      { id:cid(), name:'Dandy', genre:'Add genre/sound', notes:'', color:'#9b7fc4', active:false, activeSince:null },
+      { id:cid(), name:'Panther', genre:'Add genre/sound', notes:'', color:'#5f8a6a', active:false, activeSince:null },
+      { id:cid(), name:'House with no windows', genre:'Add genre/sound', notes:'', color:'#6485ad', active:false, activeSince:null },
+    ],
+    practice: [] // {date, minutes, worldId}
+  };
+}
+
+/* ========== NAV ========== */
+document.querySelectorAll('nav.tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view==='calendar') renderCalendar();
+  });
+});
+document.getElementById('todayTag').textContent = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+/* ========== HELPERS ========== */
+function daysUntil(dateStr){ const t=new Date(); t.setHours(0,0,0,0); const d=new Date(dateStr+'T00:00:00'); return Math.round((d-t)/86400000); }
+function fmtDue(dateStr){ const diff=daysUntil(dateStr); if(diff===0) return 'Today'; if(diff===1) return 'Tomorrow'; if(diff===-1) return '1d overdue'; if(diff<0) return Math.abs(diff)+'d overdue'; return diff+'d out'; }
+function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+
+/* ========== CONSOLE ========== */
+function renderConsole(){
+  const grid = document.getElementById('consoleGrid');
+  const tssOpen = state.tasks.filter(t=>t.lane==='tss'&&!t.done).length;
+  const contentOpen = state.tasks.filter(t=>t.lane==='content'&&!t.done).length;
+  const ugcOpen = state.tasks.filter(t=>t.lane==='ugc'&&!t.done).length;
+  const activeWorld = state.worlds.find(w=>w.active);
+  const loggedToday = state.practice.find(p=>p.date===isoToday());
+  const streak = calcStreak();
+
+  grid.innerHTML = `
+    <div class="strip">
+      <div class="strip-led" style="background:${LANE_META.tss.hex}"></div>
+      <div class="strip-inner">
+        <div class="strip-head"><div><div class="strip-name">The Second Spin</div><div class="strip-sub">Music journalism</div></div>
+          <div><div class="strip-metric">${tssOpen}</div><div class="strip-metric-label">open</div></div></div>
+        <div class="strip-line">${nextTaskLine('tss')}</div>
+      </div>
+    </div>
+    <div class="strip">
+      <div class="strip-led" style="background:${LANE_META.music.hex}"></div>
+      <div class="strip-inner">
+        <div class="strip-head"><div><div class="strip-name">Music Creation</div><div class="strip-sub">${activeWorld?activeWorld.name:'No active world'}</div></div>
+          <div><div class="strip-metric">${streak}</div><div class="strip-metric-label">day streak</div></div></div>
+        <div class="strip-line">${loggedToday ? `<strong>Logged</strong> — ${loggedToday.minutes} min today` : 'Not logged yet today'}</div>
+      </div>
+    </div>
+    <div class="strip">
+      <div class="strip-led" style="background:${LANE_META.content.hex}"></div>
+      <div class="strip-inner">
+        <div class="strip-head"><div><div class="strip-name">Content Creation</div><div class="strip-sub">Personal brand</div></div>
+          <div><div class="strip-metric">${contentOpen}</div><div class="strip-metric-label">open</div></div></div>
+        <div class="strip-line">${nextTaskLine('content')}</div>
+      </div>
+    </div>
+    <div class="strip">
+      <div class="strip-led" style="background:${LANE_META.ugc.hex}"></div>
+      <div class="strip-inner">
+        <div class="strip-head"><div><div class="strip-name">UGC</div><div class="strip-sub">To-dos &amp; ideas</div></div>
+          <div><div class="strip-metric">${ugcOpen}</div><div class="strip-metric-label">open</div></div></div>
+        <div class="strip-line">${nextTaskLine('ugc')}</div>
+      </div>
+    </div>
+  `;
+  renderAgenda();
+}
+function nextTaskLine(lane){
+  const open = state.tasks.filter(t=>t.lane===lane&&!t.done).sort((a,b)=>a.due.localeCompare(b.due));
+  if(open.length===0) return 'Nothing queued';
+  return `Next: <strong>${escapeHtml(open[0].title)}</strong> · ${fmtDue(open[0].due)}`;
+}
+function renderAgenda(){
+  const list = document.getElementById('agendaList');
+  const weekOut = addDaysISO(7);
+  const upcoming = state.tasks.filter(t=>!t.done && t.due<=weekOut).sort((a,b)=>a.due.localeCompare(b.due));
+  if(upcoming.length===0){ list.innerHTML='<div class="agenda-empty">Nothing on the board for the next 7 days.</div>'; return; }
+  list.innerHTML = upcoming.map(t=>`
+    <div class="agenda-row">
+      <div class="agenda-date">${fmtDue(t.due)}</div>
+      <div class="agenda-lane-tag" style="background:${LANE_META[t.lane].hex}22; color:${LANE_META[t.lane].hex}">${LANE_META[t.lane].name}</div>
+      <div class="agenda-title">${escapeHtml(t.title)}</div>
+    </div>`).join('');
+}
+
+/* ========== IDEA BANK (generic) ========== */
+function wireIdeaBank(lane, inputId, addBtnId, gridId){
+  const input = document.getElementById(inputId);
+  const addBtn = document.getElementById(addBtnId);
+  function add(){
+    const text = input.value.trim();
+    if(!text) return;
+    state.ideas[lane].push({ id:cid(), text, createdAt: isoToday() });
+    save(); input.value=''; renderIdeaGrid(lane, gridId);
+  }
+  addBtn.addEventListener('click', add);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') add(); });
+  renderIdeaGrid(lane, gridId);
+}
+function renderIdeaGrid(lane, gridId){
+  const grid = document.getElementById(gridId);
+  const ideas = state.ideas[lane];
+  if(ideas.length===0){ grid.innerHTML = '<div class="idea-empty">No ideas parked yet — drop one above whenever it hits you.</div>'; return; }
+  grid.innerHTML = ideas.slice().reverse().map(idea=>`
+    <div class="idea-card">
+      ${escapeHtml(idea.text)}
+      <span class="idea-date">${idea.createdAt}</span>
+      <div class="idea-actions">
+        ${lane!=='music' ? `<button data-action="promote" data-id="${idea.id}" data-lane="${lane}">→ task</button>`:''}
+        <button data-action="delete-idea" data-id="${idea.id}" data-lane="${lane}">Delete</button>
+      </div>
+    </div>`).join('');
+  grid.querySelectorAll('[data-action="delete-idea"]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.ideas[btn.dataset.lane] = state.ideas[btn.dataset.lane].filter(i=>i.id!==btn.dataset.id);
+      save(); renderIdeaGrid(btn.dataset.lane, gridId);
+    });
+  });
+  grid.querySelectorAll('[data-action="promote"]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const idea = state.ideas[btn.dataset.lane].find(i=>i.id===btn.dataset.id);
+      openModal(null, btn.dataset.lane, idea.text);
+    });
+  });
+}
+
+/* ========== KANBAN (TSS + Content) ========== */
+function renderKanban(lane, kanbanId, postedId){
+  const stages = LANE_META[lane].stages;
+  const col = document.getElementById(kanbanId);
+  const activeStages = stages.filter(s=>s!=='Posted');
+  col.innerHTML = activeStages.map(stage=>{
+    const items = state.tasks.filter(t=>t.lane===lane && !t.done && t.stage===stage).sort((a,b)=>a.due.localeCompare(b.due));
+    return `
+      <div class="kcol">
+        <div class="kcol-head"><span>${stage}</span><span>${items.length}</span></div>
+        ${items.length===0 ? '<div class="kcol-empty">Empty</div>' : items.map(t=>{
+          const overdue = daysUntil(t.due)<0;
+          const nextStageIdx = activeStages.indexOf(stage)+1;
+          const nextLabel = nextStageIdx < activeStages.length ? activeStages[nextStageIdx] : 'Posted';
+          return `
+            <div class="kcard">
+              <div class="kt" data-action="edit-task" data-id="${t.id}" style="cursor:pointer">${escapeHtml(t.title)}</div>
+              <div class="kmeta">
+                <span class="kdue ${overdue?'overdue':''}">${fmtDue(t.due)}</span>
+                <button class="kadvance" data-action="advance" data-id="${t.id}">→ ${nextLabel}</button>
+              </div>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }).join('');
+
+  col.querySelectorAll('[data-action="advance"]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const t = state.tasks.find(x=>x.id===btn.dataset.id);
+      const idx = activeStages.indexOf(t.stage);
+      if(idx < activeStages.length-1){ t.stage = activeStages[idx+1]; }
+      else { t.done = true; t.stage='Posted'; }
+      save(); renderKanban(lane,kanbanId,postedId); renderConsole();
+    });
+  });
+  col.querySelectorAll('[data-action="edit-task"]').forEach(el=>{
+    el.addEventListener('click', ()=> openModal(el.dataset.id));
+  });
+
+  const posted = state.tasks.filter(t=>t.lane===lane && t.done).sort((a,b)=>b.due.localeCompare(a.due)).slice(0,8);
+  const postedEl = document.getElementById(postedId);
+  postedEl.innerHTML = posted.length===0
+    ? '<div class="posted-row" style="color:var(--dim-2)">Nothing posted yet</div>'
+    : posted.map(t=>`<div class="posted-row"><span>${escapeHtml(t.title)}</span><span>${t.due}</span></div>`).join('');
+}
+
+/* ========== UGC checklist ========== */
+function renderUgcChecklist(){
+  const container = document.getElementById('ugcChecklist');
+  const items = state.tasks.filter(t=>t.lane==='ugc').sort((a,b)=>{ if(a.done!==b.done) return a.done?1:-1; return a.due.localeCompare(b.due); });
+  if(items.length===0){ container.innerHTML='<div class="idea-empty">No to-dos yet. Add one above.</div>'; return; }
+  container.innerHTML = items.map(t=>{
+    const overdue = !t.done && daysUntil(t.due)<0;
+    return `
+      <div class="check-row ${t.done?'done':''}">
+        <div class="checkbox ${t.done?'checked':''}" data-action="toggle" data-id="${t.id}">${t.done?'✓':''}</div>
+        <div class="check-title" data-action="edit" data-id="${t.id}" style="cursor:pointer">${escapeHtml(t.title)}</div>
+        <div class="check-due ${overdue?'overdue':''}">${fmtDue(t.due)}</div>
+        <button class="row-del" data-action="delete" data-id="${t.id}">✕</button>
+      </div>`;
+  }).join('');
+  container.querySelectorAll('[data-action="toggle"]').forEach(el=>el.addEventListener('click', ()=>{
+    const t = state.tasks.find(x=>x.id===el.dataset.id); t.done=!t.done; save(); renderUgcChecklist(); renderConsole();
+  }));
+  container.querySelectorAll('[data-action="delete"]').forEach(el=>el.addEventListener('click', ()=>{
+    state.tasks = state.tasks.filter(x=>x.id!==el.dataset.id); save(); renderUgcChecklist(); renderConsole();
+  }));
+  container.querySelectorAll('[data-action="edit"]').forEach(el=>el.addEventListener('click', ()=> openModal(el.dataset.id)));
+}
+
+/* ========== MUSIC: practice + worlds ========== */
+function calcStreak(){
+  let streak=0; let cursor=new Date();
+  const hasToday = state.practice.some(p=>p.date===isoToday());
+  if(!hasToday) cursor.setDate(cursor.getDate()-1);
+  while(true){
+    const iso = cursor.toISOString().slice(0,10);
+    if(state.practice.some(p=>p.date===iso)){ streak++; cursor.setDate(cursor.getDate()-1); }
+    else break;
+  }
+  return streak;
+}
+function renderPractice(){
+  const row = document.getElementById('practiceLogRow');
+  const tag = document.getElementById('practiceLoggedTag');
+  const logged = state.practice.find(p=>p.date===isoToday());
+
+  row.innerHTML = `
+    <input type="number" id="pMinutes" value="${logged?logged.minutes:30}" min="1" />
+    <select id="pWorld">${state.worlds.map(w=>`<option value="${w.id}" ${logged&&logged.worldId===w.id?'selected':''} ${!logged && w.active ? 'selected':''}>${w.name}</option>`).join('')}</select>
+    <button id="pLogBtn">${logged?'Update':'Log session'}</button>
+  `;
+  document.getElementById('pLogBtn').addEventListener('click', ()=>{
+    const minutes = parseInt(document.getElementById('pMinutes').value)||30;
+    const worldId = document.getElementById('pWorld').value;
+    const existing = state.practice.find(p=>p.date===isoToday());
+    if(existing){ existing.minutes=minutes; existing.worldId=worldId; }
+    else{ state.practice.push({ date:isoToday(), minutes, worldId }); }
+    save(); renderPractice(); renderConsole(); renderHeatmap();
+  });
+
+  if(logged){ tag.style.display='block'; tag.textContent = `✓ Logged ${logged.minutes} min today`; } else { tag.style.display='none'; }
+  document.getElementById('streakNum').textContent = calcStreak();
+}
+function renderHeatmap(){
+  const el = document.getElementById('heatmap');
+  let html='';
+  for(let i=27;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const iso = d.toISOString().slice(0,10);
+    const entry = state.practice.find(p=>p.date===iso);
+    const world = entry ? state.worlds.find(w=>w.id===entry.worldId) : null;
+    const bg = world ? world.color : null;
+    html += `<div class="heat-cell" title="${iso}${entry?' — '+entry.minutes+'min':''}" style="${bg?`background:${bg}; border-color:${bg}`:''}"></div>`;
+  }
+  el.innerHTML = html;
+}
+function renderWorlds(){
+  const grid = document.getElementById('worldGrid');
+  grid.innerHTML = state.worlds.map(w=>{
+    const daysActive = w.active && w.activeSince ? daysUntil(w.activeSince)*-1 : 0;
+    return `
+    <div class="world-card ${w.active?'is-active':''}" style="--world-color:${w.color}">
+      <div class="world-name-row"><span class="world-swatch" style="background:${w.color}"></span>
+        <input class="world-name" data-id="${w.id}" data-field="name" value="${escapeHtml(w.name)}" />
+      </div>
+      <input class="world-genre" data-id="${w.id}" data-field="genre" value="${escapeHtml(w.genre)}" />
+      <textarea class="world-notes" data-id="${w.id}" data-field="notes" placeholder="Sound references, song ideas, anything for this world...">${escapeHtml(w.notes)}</textarea>
+      <div class="world-foot">
+        <button class="world-active-btn ${w.active?'on':''}" data-action="set-active" data-id="${w.id}">${w.active ? 'Active now' : 'Set active'}</button>
+        <span class="world-days">${w.active && w.activeSince ? daysActive+'d active' : ''}</span>
+      </div>
+    </div>`;
+  }).join('') + `<div class="add-world-card" id="addWorldCard">+ New world</div>`;
+
+  grid.querySelectorAll('[data-field]').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const w = state.worlds.find(x=>x.id===el.dataset.id);
+      w[el.dataset.field] = el.value;
+      save(); renderConsole();
+    });
+  });
+  grid.querySelectorAll('[data-action="set-active"]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.worlds.forEach(w=> w.active = (w.id===btn.dataset.id));
+      const w = state.worlds.find(x=>x.id===btn.dataset.id);
+      w.activeSince = isoToday();
+      save(); renderWorlds(); renderConsole(); renderPractice();
+    });
+  });
+  document.getElementById('addWorldCard').addEventListener('click', ()=>{
+    const color = WORLD_COLORS[state.worlds.length % WORLD_COLORS.length];
+    state.worlds.push({ id:cid(), name:'New world', genre:'Add genre/sound', notes:'', color, active:false, activeSince:null });
+    save(); renderWorlds(); renderPractice();
+  });
+}
+
+/* ========== CALENDAR ========== */
+let calDate = new Date();
+function renderCalendar(){
+  const year = calDate.getFullYear(), month = calDate.getMonth();
+  document.getElementById('calTitle').textContent = calDate.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const grid = document.getElementById('calGrid'); grid.innerHTML='';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{ const el=document.createElement('div'); el.className='cal-dow'; el.textContent=d; grid.appendChild(el); });
+  const firstDay = new Date(year,month,1).getDay();
+  const daysInMonth = new Date(year,month+1,0).getDate();
+  const todayStr = isoToday();
+  for(let i=0;i<firstDay;i++){ const p=document.createElement('div'); p.className='cal-cell pad'; grid.appendChild(p); }
+  for(let day=1; day<=daysInMonth; day++){
+    const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dayTasks = state.tasks.filter(t=>t.due===dateStr);
+    const practiced = state.practice.find(p=>p.date===dateStr);
+    const dots = dayTasks.map(t=>`<div class="cal-dot" style="background:${LANE_META[t.lane].hex}; opacity:${t.done?0.3:1}"></div>`).join('')
+      + (practiced ? `<div class="cal-dot" style="background:${LANE_META.music.hex}"></div>` : '');
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell' + (dateStr===todayStr?' today':'');
+    cell.innerHTML = `<div class="cal-daynum">${day}</div><div class="cal-dots">${dots}</div>`;
+    cell.addEventListener('click', ()=> openModal(null, 'tss', '', dateStr));
+    grid.appendChild(cell);
+  }
+}
+document.getElementById('calPrev').addEventListener('click', ()=>{ calDate.setMonth(calDate.getMonth()-1); renderCalendar(); });
+document.getElementById('calNext').addEventListener('click', ()=>{ calDate.setMonth(calDate.getMonth()+1); renderCalendar(); });
+
+/* ========== MODAL ========== */
+const overlay = document.getElementById('overlay');
+let editingId = null;
+let modalLane = 'tss';
+
+function populateStageOptions(lane){
+  const stageField = document.getElementById('fStageField');
+  const stageSel = document.getElementById('fStage');
+  const stages = LANE_META[lane].stages;
+  if(!stages){ stageField.style.display='none'; return; }
+  stageField.style.display='block';
+  stageSel.innerHTML = stages.filter(s=>s!=='Posted').map(s=>`<option value="${s}">${s}</option>`).join('');
+}
+
+function openModal(taskId, presetLane, presetTitle, presetDate){
+  editingId = taskId;
+  const titleEl = document.getElementById('modalTitle');
+  const fTitle = document.getElementById('fTitle');
+  const fDate = document.getElementById('fDate');
+  const fNotes = document.getElementById('fNotes');
+
+  if(taskId){
+    const t = state.tasks.find(x=>x.id===taskId);
+    modalLane = t.lane;
+    titleEl.textContent = 'Edit task';
+    fTitle.value = t.title; fDate.value = t.due; fNotes.value = t.notes||'';
+    populateStageOptions(modalLane);
+    if(t.stage) document.getElementById('fStage').value = t.stage;
+  } else {
+    modalLane = presetLane || 'tss';
+    titleEl.textContent = 'New task';
+    fTitle.value = presetTitle || '';
+    fDate.value = presetDate || isoToday();
+    fNotes.value = '';
+    populateStageOptions(modalLane);
+  }
+  overlay.classList.add('open');
+  fTitle.focus();
+}
+function closeModal(){ overlay.classList.remove('open'); editingId=null; }
+document.getElementById('cancelModal').addEventListener('click', closeModal);
+overlay.addEventListener('click', e=>{ if(e.target===overlay) closeModal(); });
+document.getElementById('saveModal').addEventListener('click', ()=>{
+  const title = document.getElementById('fTitle').value.trim();
+  const due = document.getElementById('fDate').value;
+  const notes = document.getElementById('fNotes').value.trim();
+  const stageField = document.getElementById('fStageField');
+  const stage = stageField.style.display!=='none' ? document.getElementById('fStage').value : null;
+  if(!title || !due) return;
+
+  if(editingId){
+    const t = state.tasks.find(x=>x.id===editingId);
+    t.title=title; t.due=due; t.notes=notes; if(stage) t.stage=stage;
+  } else {
+    state.tasks.push({ id:cid(), lane:modalLane, title, due, stage: stage || undefined, done:false, notes });
+  }
+  save(); closeModal(); renderAll();
+});
+
+/* new task buttons per lane */
+document.getElementById('tssNewTask').addEventListener('click', ()=> openModal(null,'tss'));
+document.getElementById('contentNewTask').addEventListener('click', ()=> openModal(null,'content'));
+document.getElementById('ugcNewTask').addEventListener('click', ()=> openModal(null,'ugc'));
+
+/* ========== INIT ========== */
+function renderAll(){
+  renderConsole();
+  renderCalendar();
+  renderIdeaGrid('tss','tssIdeaGrid');
+  renderKanban('tss','tssKanban','tssPosted');
+  renderPractice(); renderHeatmap(); renderWorlds();
+  renderIdeaGrid('music','musicIdeaGrid');
+  renderIdeaGrid('content','contentIdeaGrid');
+  renderKanban('content','contentKanban','contentPosted');
+  renderIdeaGrid('ugc','ugcIdeaGrid');
+  renderUgcChecklist();
+}
+wireIdeaBank('tss','tssIdeaInput','tssIdeaAdd','tssIdeaGrid');
+wireIdeaBank('music','musicIdeaInput','musicIdeaAdd','musicIdeaGrid');
+wireIdeaBank('content','contentIdeaInput','contentIdeaAdd','contentIdeaGrid');
+wireIdeaBank('ugc','ugcIdeaInput','ugcIdeaAdd','ugcIdeaGrid');
+renderAll();
+</script>
+</body>
+</html>
