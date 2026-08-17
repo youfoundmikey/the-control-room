@@ -32,10 +32,12 @@ nav.tabs button.active{ background:var(--line-soft); }
 .view.active{ display:block; animation:fade .2s ease; }
 @keyframes fade{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:none;} }
 
-.section-label{ font-family:'JetBrains Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:30px 0 12px; display:flex; align-items:center; gap:10px; }
+.section-label{ font-family:'JetBrains Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--dim); margin:0 0 14px; display:flex; align-items:center; gap:10px; }
 .section-label::after{ content:''; flex:1; height:1px; background:var(--line); }
-.section-label:first-child{ margin-top:0; }
 .hint{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--dim-2); margin:-6px 0 16px; line-height:1.6; }
+
+.panel{ background:var(--panel-2); border:1px solid var(--line); border-radius:18px; padding:26px; margin-bottom:22px; }
+.panel + .panel{ margin-top:0; }
 
 /* ===== CONSOLE ===== */
 .console-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:16px; }
@@ -84,8 +86,10 @@ nav.tabs button.active{ background:var(--line-soft); }
 .kcard .kadvance{ background:none; border:1px solid var(--line); color:var(--dim); border-radius:6px; font-size:11px; padding:3px 8px; cursor:pointer; font-family:'JetBrains Mono', monospace; }
 .kcard .kadvance:hover{ border-color:var(--dim-2); color:var(--cream); }
 .kcol-empty{ color:var(--dim-2); font-size:11.5px; font-family:'JetBrains Mono', monospace; padding:8px 2px; }
-.posted-strip{ display:flex; flex-direction:column; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:10px; }
-.posted-row{ background:var(--panel); padding:10px 14px; font-size:12.5px; color:var(--dim); display:flex; justify-content:space-between; }
+.posted-strip{ display:flex; flex-direction:column; gap:1px; background:var(--line); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:0; }
+.posted-row{ background:var(--panel); padding:10px 14px; font-size:12.5px; color:var(--dim); display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.posted-row .pr-del{ background:none; border:none; color:var(--dim-2); cursor:pointer; font-size:14px; flex-shrink:0; }
+.posted-row .pr-del:hover{ color:var(--music); }
 
 /* ===== MUSIC: worlds + practice ===== */
 .practice-card{ background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:22px; display:flex; gap:24px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:26px; }
@@ -197,94 +201,133 @@ footer.credit{ margin-top:44px; padding-top:16px; border-top:1px solid var(--lin
 
   <!-- CONSOLE -->
   <div class="view active" id="view-console">
-    <div class="console-grid" id="consoleGrid"></div>
-    <div class="section-label">Next 7 days — everything</div>
-    <div class="agenda-list" id="agendaList"></div>
+    <div class="panel">
+      <div class="section-label">Overview</div>
+      <div class="console-grid" id="consoleGrid"></div>
+    </div>
+    <div class="panel">
+      <div class="section-label">Next 7 days — everything</div>
+      <div class="agenda-list" id="agendaList"></div>
+    </div>
   </div>
 
   <!-- CALENDAR -->
   <div class="view" id="view-calendar">
-    <div class="cal-head">
-      <div class="cal-title" id="calTitle"></div>
-      <div class="cal-nav"><button id="calPrev">‹</button><button id="calNext">›</button></div>
+    <div class="panel">
+      <div class="cal-head">
+        <div class="cal-title" id="calTitle"></div>
+        <div class="cal-nav"><button id="calPrev">‹</button><button id="calNext">›</button></div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-legend">
+        <span><span class="sw" style="background:var(--tss)"></span>TSS</span>
+        <span><span class="sw" style="background:var(--content)"></span>Content</span>
+        <span><span class="sw" style="background:var(--ugc)"></span>UGC</span>
+        <span><span class="sw" style="background:var(--music)"></span>Music practice</span>
+      </div>
     </div>
-    <div class="cal-grid" id="calGrid"></div>
-    <div class="cal-legend">
-      <span><span class="sw" style="background:var(--tss)"></span>TSS</span>
-      <span><span class="sw" style="background:var(--content)"></span>Content</span>
-      <span><span class="sw" style="background:var(--ugc)"></span>UGC</span>
-      <span><span class="sw" style="background:var(--music)"></span>Music practice</span>
+
+    <div class="panel">
+      <div class="section-label">Google Calendar</div>
+      <div id="gcalStatus" class="hint" style="margin-bottom:14px;">Not connected.</div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="strip-cta" id="gcalConnectBtn">Connect Google Calendar</button>
+        <button class="strip-cta" id="gcalSyncBtn" style="display:none;">Push open tasks to Google Calendar</button>
+      </div>
+      <div class="hint" style="margin-top:12px;">This pushes your open tasks (as timed or all-day events) into your primary Google Calendar. It's one-way — changes made here sync out, nothing syncs back in automatically.</div>
     </div>
   </div>
 
   <!-- TSS -->
   <div class="view" id="view-tss">
-    <div class="section-label">Idea bank</div>
-    <div class="idea-add-row"><input id="tssIdeaInput" placeholder="Drop a new TSS idea…" /><button id="tssIdeaAdd">Add</button></div>
-    <div class="idea-grid" id="tssIdeaGrid"></div>
+    <div class="panel">
+      <div class="section-label">Idea bank</div>
+      <div class="idea-add-row"><input id="tssIdeaInput" placeholder="Drop a new TSS idea…" /><button id="tssIdeaAdd">Add</button></div>
+      <div class="idea-grid" id="tssIdeaGrid"></div>
+    </div>
 
-    <div class="section-label">Pipeline</div>
-    <div class="hint">Script → Film + Edit → Posted. For anything under 2 min, Film + Edit is realistically a one-day stage right now.</div>
-    <button class="strip-cta" id="tssNewTask" style="margin-bottom:14px;">+ New task</button>
-    <div class="kanban" id="tssKanban"></div>
-    <div class="section-label">Recently posted</div>
-    <div class="posted-strip" id="tssPosted"></div>
+    <div class="panel">
+      <div class="section-label">Pipeline</div>
+      <div class="hint">Script → Film + Edit → Posted. For anything under 2 min, Film + Edit is realistically a one-day stage right now.</div>
+      <button class="strip-cta" id="tssNewTask" style="margin-bottom:14px;">+ New task</button>
+      <div class="kanban" id="tssKanban"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-label">Recently posted</div>
+      <div class="posted-strip" id="tssPosted"></div>
+    </div>
   </div>
 
   <!-- MUSIC -->
   <div class="view" id="view-music">
-    <div class="practice-card">
-      <div class="practice-left">
-        <div class="practice-title">Today's session</div>
-        <div class="practice-sub">Goal: 30+ min, every day. No release plan — just reps.</div>
-        <div class="practice-log-row" id="practiceLogRow"></div>
-        <div class="practice-logged-tag" id="practiceLoggedTag" style="display:none;"></div>
+    <div class="panel">
+      <div class="section-label">Today's session</div>
+      <div class="practice-card">
+        <div class="practice-left">
+          <div class="practice-title">Log your reps</div>
+          <div class="practice-sub">Goal: 30+ min, every day. No release plan — just reps.</div>
+          <div class="practice-log-row" id="practiceLogRow"></div>
+          <div class="practice-logged-tag" id="practiceLoggedTag" style="display:none;"></div>
+        </div>
+        <div class="streak-badge">
+          <div class="streak-num" id="streakNum">0</div>
+          <div class="streak-label">day streak</div>
+        </div>
       </div>
-      <div class="streak-badge">
-        <div class="streak-num" id="streakNum">0</div>
-        <div class="streak-label">day streak</div>
-      </div>
+      <div class="heatmap" id="heatmap"></div>
     </div>
-    <div class="heatmap" id="heatmap"></div>
 
-    <div class="section-label">Worlds — one every two weeks</div>
-    <div class="hint">Each world is its own EP/mixtape with its own sound. Click "Set active" on the one you're in right now.</div>
-    <div class="world-grid" id="worldGrid"></div>
+    <div class="panel">
+      <div class="section-label">Worlds — one every two weeks</div>
+      <div class="hint">Each world is its own EP/mixtape with its own sound. Click "Set active" on the one you're in right now.</div>
+      <div class="world-grid" id="worldGrid"></div>
+    </div>
 
-    <div class="section-label">Brainstorm — new worlds &amp; loose ideas</div>
-    <div class="idea-add-row"><input id="musicIdeaInput" placeholder="New world concept, a sound to chase, anything…" /><button id="musicIdeaAdd">Add</button></div>
-    <div class="idea-grid" id="musicIdeaGrid"></div>
+    <div class="panel">
+      <div class="section-label">Brainstorm — new worlds &amp; loose ideas</div>
+      <div class="idea-add-row"><input id="musicIdeaInput" placeholder="New world concept, a sound to chase, anything…" /><button id="musicIdeaAdd">Add</button></div>
+      <div class="idea-grid" id="musicIdeaGrid"></div>
+    </div>
   </div>
 
   <!-- CONTENT -->
   <div class="view" id="view-content">
-    <div class="section-label">Idea bank</div>
-    <div class="idea-add-row"><input id="contentIdeaInput" placeholder="Drop a new video idea…" /><button id="contentIdeaAdd">Add</button></div>
-    <div class="idea-grid" id="contentIdeaGrid"></div>
+    <div class="panel">
+      <div class="section-label">Idea bank</div>
+      <div class="idea-add-row"><input id="contentIdeaInput" placeholder="Drop a new video idea…" /><button id="contentIdeaAdd">Add</button></div>
+      <div class="idea-grid" id="contentIdeaGrid"></div>
+    </div>
 
-    <div class="section-label">Pipeline</div>
-    <div class="hint">Film → Edit → Posted. Budget 2–3 days across filming and editing for these.</div>
-    <button class="strip-cta" id="contentNewTask" style="margin-bottom:14px;">+ New task</button>
-    <div class="kanban" id="contentKanban"></div>
-    <div class="section-label">Recently posted</div>
-    <div class="posted-strip" id="contentPosted"></div>
+    <div class="panel">
+      <div class="section-label">Pipeline</div>
+      <div class="hint">Film → Edit → Posted. Budget 2–3 days across filming and editing for these.</div>
+      <button class="strip-cta" id="contentNewTask" style="margin-bottom:14px;">+ New task</button>
+      <div class="kanban" id="contentKanban"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-label">Recently posted</div>
+      <div class="posted-strip" id="contentPosted"></div>
+    </div>
   </div>
 
   <!-- UGC -->
   <div class="view" id="view-ugc">
-    <div class="section-label">Idea bank</div>
-    <div class="idea-add-row"><input id="ugcIdeaInput" placeholder="Drop a new UGC video idea…" /><button id="ugcIdeaAdd">Add</button></div>
-    <div class="idea-grid" id="ugcIdeaGrid"></div>
+    <div class="panel">
+      <div class="section-label">Idea bank</div>
+      <div class="idea-add-row"><input id="ugcIdeaInput" placeholder="Drop a new UGC video idea…" /><button id="ugcIdeaAdd">Add</button></div>
+      <div class="idea-grid" id="ugcIdeaGrid"></div>
+    </div>
 
-    <div class="section-label">To-do</div>
-    <button class="strip-cta" id="ugcNewTask" style="margin-bottom:14px;">+ New task</button>
-    <div id="ugcChecklist"></div>
+    <div class="panel">
+      <div class="section-label">To-do</div>
+      <button class="strip-cta" id="ugcNewTask" style="margin-bottom:14px;">+ New task</button>
+      <div id="ugcChecklist"></div>
+    </div>
   </div>
 
-  <footer class="credit">
-    Local-only — everything lives in this browser, nothing leaves this file.<br/>
-    Tracks: The Second Spin · Music Creation · Content Creation · UGC
-  </footer>
+  <footer class="credit"></footer>
 </div>
 
 <div class="overlay" id="overlay">
@@ -520,7 +563,20 @@ function renderKanban(lane, kanbanId, postedId){
   const postedEl = document.getElementById(postedId);
   postedEl.innerHTML = posted.length===0
     ? '<div class="posted-row" style="color:var(--dim-2)">Nothing posted yet</div>'
-    : posted.map(t=>`<div class="posted-row"><span>${escapeHtml(t.title)}</span><span>${t.due}</span></div>`).join('');
+    : posted.map(t=>`
+      <div class="posted-row">
+        <span>${escapeHtml(t.title)}</span>
+        <span style="display:flex; align-items:center; gap:10px;">
+          <span>${t.due}</span>
+          <button class="pr-del" data-action="delete-posted" data-id="${t.id}">✕</button>
+        </span>
+      </div>`).join('');
+  postedEl.querySelectorAll('[data-action="delete-posted"]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      state.tasks = state.tasks.filter(x=>x.id!==btn.dataset.id);
+      save(); renderKanban(lane,kanbanId,postedId); renderConsole();
+    });
+  });
 }
 
 /* ========== UGC checklist ========== */
@@ -764,6 +820,69 @@ wireIdeaBank('music','musicIdeaInput','musicIdeaAdd','musicIdeaGrid');
 wireIdeaBank('content','contentIdeaInput','contentIdeaAdd','contentIdeaGrid');
 wireIdeaBank('ugc','ugcIdeaInput','ugcIdeaAdd','ugcIdeaGrid');
 renderAll();
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+/* ========== GOOGLE CALENDAR CONFIG ==========
+   1. Go to console.cloud.google.com → create a project (any name)
+   2. APIs & Services → Library → enable "Google Calendar API"
+   3. APIs & Services → OAuth consent screen → External → fill basic info → add yourself as a test user
+   4. APIs & Services → Credentials → Create Credentials → OAuth client ID → Web application
+   5. Under "Authorized JavaScript origins" add BOTH:
+        http://localhost:3000   (or whatever port you preview on)
+        https://your-vercel-url.vercel.app   (your real deployed URL, no trailing slash)
+   6. Copy the Client ID it gives you and paste it below, replacing the placeholder.
+   7. Commit + push + redeploy.
+*/
+const GOOGLE_CLIENT_ID = 'YOUR_CLIENT_ID_HERE.apps.googleusercontent.com';
+const GOOGLE_SCOPES = 'https://www.googleapis.com/auth/calendar.events';
+
+let gcalToken = null;
+let gcalTokenClient = null;
+
+function gcalInit(){
+  if(GOOGLE_CLIENT_ID.includes('YOUR_CLIENT_ID_HERE')){
+    document.getElementById('gcalStatus').textContent = 'Not set up yet — add your Google Client ID in the code to enable this (see comment at top of the script).';
+    return;
+  }
+  gcalTokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: GOOGLE_CLIENT_ID,
+    scope: GOOGLE_SCOPES,
+    callback: (resp) => {
+      if(resp.error){ document.getElementById('gcalStatus').textContent = 'Connection failed: ' + resp.error; return; }
+      gcalToken = resp.access_token;
+      document.getElementById('gcalStatus').textContent = '✓ Connected to Google Calendar for this session.';
+      document.getElementById('gcalSyncBtn').style.display = 'inline-block';
+      document.getElementById('gcalConnectBtn').textContent = 'Reconnect';
+    }
+  });
+}
+document.getElementById('gcalConnectBtn').addEventListener('click', ()=>{
+  if(!gcalTokenClient){ gcalInit(); }
+  if(gcalTokenClient) gcalTokenClient.requestAccessToken();
+});
+
+async function gcalPushTask(t){
+  const lane = LANE_META[t.lane].name;
+  const event = t.time
+    ? { summary: `[${lane}] ${t.title}`, description: t.notes||'', start:{ dateTime: `${t.due}T${t.time}:00` }, end:{ dateTime: `${t.due}T${t.time}:00` } }
+    : { summary: `[${lane}] ${t.title}`, description: t.notes||'', start:{ date: t.due }, end:{ date: t.due } };
+  const res = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
+    method:'POST',
+    headers:{ 'Authorization':'Bearer '+gcalToken, 'Content-Type':'application/json' },
+    body: JSON.stringify(event)
+  });
+  return res.ok;
+}
+document.getElementById('gcalSyncBtn').addEventListener('click', async ()=>{
+  if(!gcalToken){ document.getElementById('gcalStatus').textContent='Connect first.'; return; }
+  const open = state.tasks.filter(t=>!t.done);
+  document.getElementById('gcalStatus').textContent = `Pushing ${open.length} task(s)…`;
+  let ok=0;
+  for(const t of open){ if(await gcalPushTask(t)) ok++; }
+  document.getElementById('gcalStatus').textContent = `✓ Pushed ${ok}/${open.length} open tasks to Google Calendar.`;
+});
+window.addEventListener('load', gcalInit);
 </script>
 </body>
 </html>
