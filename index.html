@@ -140,15 +140,21 @@ nav.tabs button.active{ background:var(--line-soft); }
 .cal-nav button{ background:var(--panel); border:1px solid var(--line); color:var(--cream); border-radius:8px; width:32px; height:32px; cursor:pointer; }
 .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
 .cal-dow{ font-family:'JetBrains Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); text-align:center; padding-bottom:6px; }
-.cal-cell{ background:var(--panel); border:1px solid var(--line); border-radius:9px; min-height:80px; padding:7px; cursor:pointer; }
+.cal-cell{ background:var(--panel); border:1px solid var(--line); border-radius:9px; min-height:110px; padding:7px; cursor:pointer; display:flex; flex-direction:column; }
 .cal-cell:hover{ border-color:var(--dim-2); }
 .cal-cell.pad{ background:transparent; border-color:transparent; cursor:default; }
 .cal-cell.today{ border-color:var(--tss); }
 .cal-daynum{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--dim); margin-bottom:5px; }
 .cal-cell.today .cal-daynum{ color:var(--tss); font-weight:700; }
-.cal-dots{ display:flex; flex-wrap:wrap; gap:3px; }
-.cal-dot{ width:6px; height:6px; border-radius:50%; }
-.cal-more{ font-family:'JetBrains Mono', monospace; font-size:9px; color:var(--dim); margin-top:2px; }
+.cal-events{ display:flex; flex-direction:column; gap:3px; flex:1; overflow:hidden; }
+.cal-event{
+  font-family:'JetBrains Mono', monospace; font-size:9.5px; font-weight:600; letter-spacing:.02em;
+  padding:3px 6px; border-radius:4px; color:#121110; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  display:flex; justify-content:space-between; gap:6px; text-transform:uppercase;
+}
+.cal-event.done{ opacity:.45; text-decoration:line-through; }
+.cal-event .ce-time{ font-weight:500; opacity:.75; text-transform:none; flex-shrink:0; }
+.cal-more{ font-family:'JetBrains Mono', monospace; font-size:9px; color:var(--dim); margin-top:1px; }
 .cal-legend{ display:flex; gap:14px; flex-wrap:wrap; margin-top:14px; }
 .cal-legend span{ font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--dim); display:flex; align-items:center; gap:6px; }
 .cal-legend .sw{ width:8px; height:8px; border-radius:50%; }
@@ -287,6 +293,7 @@ footer.credit{ margin-top:44px; padding-top:16px; border-top:1px solid var(--lin
     <div class="field"><label>Task</label><input type="text" id="fTitle" placeholder="e.g. Film Kelvin Momo relisten" /></div>
     <div class="field" id="fStageField"><label>Stage</label><select id="fStage"></select></div>
     <div class="field"><label>Due date</label><input type="date" id="fDate" /></div>
+    <div class="field"><label>Time (optional)</label><input type="time" id="fTime" /></div>
     <div class="field"><label>Notes (optional)</label><textarea id="fNotes"></textarea></div>
     <div class="modal-actions"><button class="btn-cancel" id="cancelModal">Cancel</button><button class="btn-save" id="saveModal">Save task</button></div>
   </div>
@@ -356,6 +363,14 @@ document.getElementById('todayTag').textContent = new Date().toLocaleDateString(
 function daysUntil(dateStr){ const t=new Date(); t.setHours(0,0,0,0); const d=new Date(dateStr+'T00:00:00'); return Math.round((d-t)/86400000); }
 function fmtDue(dateStr){ const diff=daysUntil(dateStr); if(diff===0) return 'Today'; if(diff===1) return 'Tomorrow'; if(diff===-1) return '1d overdue'; if(diff<0) return Math.abs(diff)+'d overdue'; return diff+'d out'; }
 function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+function shortenTitle(str, max=18){ return str.length>max ? str.slice(0,max-1)+'…' : str; }
+function fmtTime(t){
+  if(!t) return '';
+  const [h,m] = t.split(':').map(Number);
+  const period = h>=12 ? 'PM' : 'AM';
+  const h12 = h%12===0 ? 12 : h%12;
+  return m===0 ? `${h12}${period}` : `${h12}:${String(m).padStart(2,'0')}${period}`;
+}
 
 /* ========== CONSOLE ========== */
 function renderConsole(){
@@ -632,13 +647,31 @@ function renderCalendar(){
   for(let i=0;i<firstDay;i++){ const p=document.createElement('div'); p.className='cal-cell pad'; grid.appendChild(p); }
   for(let day=1; day<=daysInMonth; day++){
     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const dayTasks = state.tasks.filter(t=>t.due===dateStr);
+    const dayTasks = state.tasks.filter(t=>t.due===dateStr).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
     const practiced = state.practice.find(p=>p.date===dateStr);
-    const dots = dayTasks.map(t=>`<div class="cal-dot" style="background:${LANE_META[t.lane].hex}; opacity:${t.done?0.3:1}"></div>`).join('')
-      + (practiced ? `<div class="cal-dot" style="background:${LANE_META.music.hex}"></div>` : '');
+
+    const MAX_SHOWN = 3;
+    const shown = dayTasks.slice(0, MAX_SHOWN);
+    let eventsHtml = shown.map(t=>{
+      const hex = LANE_META[t.lane].hex;
+      return `<div class="cal-event ${t.done?'done':''}" style="background:${hex}" title="${escapeHtml(t.title)}">
+        <span>${escapeHtml(shortenTitle(t.title))}</span>
+        ${t.time ? `<span class="ce-time">${fmtTime(t.time)}</span>` : ''}
+      </div>`;
+    }).join('');
+    if(practiced && shown.length < MAX_SHOWN){
+      eventsHtml += `<div class="cal-event" style="background:${LANE_META.music.hex}">
+        <span>Music — ${practiced.minutes}min</span></div>`;
+    }
+    const overflowCount = dayTasks.length - shown.length;
+
     const cell = document.createElement('div');
     cell.className = 'cal-cell' + (dateStr===todayStr?' today':'');
-    cell.innerHTML = `<div class="cal-daynum">${day}</div><div class="cal-dots">${dots}</div>`;
+    cell.innerHTML = `
+      <div class="cal-daynum">${day}</div>
+      <div class="cal-events">${eventsHtml}</div>
+      ${overflowCount>0 ? `<div class="cal-more">+${overflowCount} more</div>` : ''}
+    `;
     cell.addEventListener('click', ()=> openModal(null, 'tss', '', dateStr));
     grid.appendChild(cell);
   }
@@ -665,13 +698,14 @@ function openModal(taskId, presetLane, presetTitle, presetDate){
   const titleEl = document.getElementById('modalTitle');
   const fTitle = document.getElementById('fTitle');
   const fDate = document.getElementById('fDate');
+  const fTime = document.getElementById('fTime');
   const fNotes = document.getElementById('fNotes');
 
   if(taskId){
     const t = state.tasks.find(x=>x.id===taskId);
     modalLane = t.lane;
     titleEl.textContent = 'Edit task';
-    fTitle.value = t.title; fDate.value = t.due; fNotes.value = t.notes||'';
+    fTitle.value = t.title; fDate.value = t.due; fTime.value = t.time || ''; fNotes.value = t.notes||'';
     populateStageOptions(modalLane);
     if(t.stage) document.getElementById('fStage').value = t.stage;
   } else {
@@ -679,6 +713,7 @@ function openModal(taskId, presetLane, presetTitle, presetDate){
     titleEl.textContent = 'New task';
     fTitle.value = presetTitle || '';
     fDate.value = presetDate || isoToday();
+    fTime.value = '';
     fNotes.value = '';
     populateStageOptions(modalLane);
   }
@@ -691,6 +726,7 @@ overlay.addEventListener('click', e=>{ if(e.target===overlay) closeModal(); });
 document.getElementById('saveModal').addEventListener('click', ()=>{
   const title = document.getElementById('fTitle').value.trim();
   const due = document.getElementById('fDate').value;
+  const time = document.getElementById('fTime').value;
   const notes = document.getElementById('fNotes').value.trim();
   const stageField = document.getElementById('fStageField');
   const stage = stageField.style.display!=='none' ? document.getElementById('fStage').value : null;
@@ -698,9 +734,9 @@ document.getElementById('saveModal').addEventListener('click', ()=>{
 
   if(editingId){
     const t = state.tasks.find(x=>x.id===editingId);
-    t.title=title; t.due=due; t.notes=notes; if(stage) t.stage=stage;
+    t.title=title; t.due=due; t.time=time; t.notes=notes; if(stage) t.stage=stage;
   } else {
-    state.tasks.push({ id:cid(), lane:modalLane, title, due, stage: stage || undefined, done:false, notes });
+    state.tasks.push({ id:cid(), lane:modalLane, title, due, time, stage: stage || undefined, done:false, notes });
   }
   save(); closeModal(); renderAll();
 });
